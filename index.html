@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Snow Problem — Thunder Bay | Snow problem? Not anymore.</title>
-  <!-- Leaflet Map CSS & JS (Free OpenStreetMap integration, no API key needed) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -216,7 +215,7 @@
     .legend { display: flex; flex-wrap: wrap; gap: 12px; }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    #thunderBayMap { height: 440px; width: 100%; z-index: 1; }
+    #thunderBayMap { height: 440px; width: 100%; z-index: 1; background: #e2e8f0; }
 
     .queue-card { padding: 18px; }
     .queue-list { display: flex; flex-direction: column; gap: 10px; max-height: 410px; overflow-y: auto; margin-top: 12px; }
@@ -283,7 +282,6 @@
 
   <div id="toast-box"></div>
 
-  <!-- Navigation -->
   <nav>
     <div class="nav-inner">
       <div class="brand">
@@ -330,7 +328,7 @@
           <div class="stats-row">
             <div class="stat-box">
               <small>Stops Left</small>
-              <strong id="stat-stops-left">5</strong>
+              <strong id="stat-stops-left">4</strong>
             </div>
             <div class="stat-box">
               <small>SMS Alert Lead</small>
@@ -369,14 +367,14 @@
               <span><i class="dot" style="background: #f59e0b;"></i> 20-Min SMS Sent</span>
               <span><i class="dot" style="background: #64748b;"></i> Upcoming</span>
             </div>
-            <span id="live-coords-label" style="font-family: monospace; color: #475569;">48.4284&deg; N, 89.2477&deg; W</span>
+            <span id="live-coords-label" style="font-family: monospace; color: #475569;">48.4315&deg; N, 89.2280&deg; W</span>
           </div>
           <div id="thunderBayMap"></div>
         </div>
 
         <div class="card queue-card">
           <h3 style="font-size: 18px; font-weight: 800; color: #0f172a;">Thunder Bay Route Order</h3>
-          <p style="font-size: 12px; color: #64748b;">Synced with Backend SMS Server.</p>
+          <p id="sync-status-label" style="font-size: 12px; color: #64748b;">Loading saved route...</p>
           <div id="customer-route-list" class="queue-list"></div>
         </div>
       </div>
@@ -390,10 +388,12 @@
         <div style="font-size: 12px; font-weight: 800; color: #0284c7; text-transform: uppercase;">Operations &amp; GPS Control</div>
         <h2>Snow Problem — Manager &amp; Driver Portal</h2>
       </div>
-      <button class="btn-primary" onclick="sendBlast()">Send Storm Delay SMS Blast</button>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button class="btn-gray" onclick="resetToDefaultAddresses()">Restore Default Test Stops</button>
+        <button class="btn-primary" onclick="sendBlast()">Send Storm Delay SMS Blast</button>
+      </div>
     </div>
 
-    <!-- Live Driver Phone GPS Broadcast Panel -->
     <div class="driver-box">
       <div>
         <div style="font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase;">Driver Cab GPS Broadcaster</div>
@@ -405,11 +405,10 @@
       </div>
     </div>
 
-    <!-- Backend Server URL Configuration -->
     <div class="mgr-grid">
       <div class="mgr-card">
         <label>Backend SMS Server URL</label>
-        <input id="backend-url" class="form-input" type="text" value="http://localhost:3000" onchange="syncFromBackend()" />
+        <input id="backend-url" class="form-input" type="text" value="" onchange="loadFromBackend()" />
       </div>
       <div class="mgr-card">
         <label>Active Route Status</label>
@@ -430,11 +429,10 @@
       <div class="mgr-card">
         <label>Total Tracked Phones</label>
         <div id="mgr-total-stops" style="font-size: 22px; font-weight: 800; color: #0f172a;">5 Phones</div>
-        <div style="font-size: 12px; color: #64748b;">Any added number gets 20m alerts</div>
+        <div style="font-size: 12px; color: #64748b;">Saved locally &amp; on server</div>
       </div>
     </div>
 
-    <!-- Add Any Address & Phone Number -->
     <form class="add-form" onsubmit="addStop(event)">
       <div>
         <span class="field-label">Thunder Bay Street Address</span>
@@ -455,14 +453,13 @@
       <button type="submit" class="btn-primary">Add Address &amp; Phone</button>
     </form>
 
-    <!-- Route & Phone Management Table -->
     <div class="card">
       <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
         <div>
           <h3 style="font-size: 17px; font-weight: 800; color: #0f172a;">Thunder Bay Route Addresses &amp; Tracked Phone Numbers</h3>
-          <p style="font-size: 13px; color: #64748b;">Automatically geocodes Thunder Bay addresses onto the map and syncs with the SMS server.</p>
+          <p style="font-size: 13px; color: #64748b;">Automatically saved in browser storage and synced to server.js.</p>
         </div>
-        <button class="btn-gray" onclick="syncToBackend()">Sync Route to Server</button>
+        <button class="btn-gray" onclick="loadFromBackend()">Refresh From Server</button>
       </div>
       <div style="overflow-x: auto;">
         <table>
@@ -507,8 +504,9 @@
   </footer>
 
   <script>
-    // Real Thunder Bay, Ontario coordinates for default stops
-    var routeStops = [
+    var STORAGE_KEY = "snow_problem_tbay_stops_v1";
+
+    var defaultTestStops = [
       { id: 1, address: "100 Red River Rd, Thunder Bay", customer: "Marcus Vance", phone: "+18075550142", notes: "Cleared at 11:45 AM", status: "completed", etaMins: 0, smsSent: true, lat: 48.4352, lng: -89.2225 },
       { id: 2, address: "285 Algoma St S, Thunder Bay", customer: "Elena Rostova", phone: "+18075550188", notes: "2 SUVs in driveway", status: "alerted", etaMins: 12, smsSent: true, lat: 48.4278, lng: -89.2338 },
       { id: 3, address: "900 Memorial Ave, Thunder Bay", customer: "David Miller", phone: "+18075550199", notes: "Commercial front lot", status: "alerted", etaMins: 20, smsSent: true, lat: 48.4135, lng: -89.2412 },
@@ -516,14 +514,49 @@
       { id: 5, address: "1200 Oliver Rd, Thunder Bay", customer: "Nadia Okafor", phone: "+18075550177", notes: "Salt apron after clearing", status: "upcoming", etaMins: 46, smsSent: false, lat: 48.4195, lng: -89.2760 }
     ];
 
+    function loadLocalStops() {
+      try {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultTestStops));
+    }
+
+    function saveLocalStops() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(routeStops));
+      } catch (e) {}
+    }
+
+    var defaultServer = (window.location.protocol === "http:" || window.location.protocol === "https:")
+      ? window.location.origin
+      : "http://localhost:3000";
+    document.getElementById("backend-url").value = defaultServer;
+
+    var routeStops = loadLocalStops();
     var plowPos = { lat: 48.4315, lng: -89.2280 };
     var gpsWatchId = null;
 
-    // Initialize Real OpenStreetMap centered on Thunder Bay, ON
     var map = L.map("thunderBayMap").setView([48.4150, -89.2477], 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+
+    var streetTiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      subdomains: "abcd",
       maxZoom: 19,
-      attribution: "&copy; OpenStreetMap contributors | Thunder Bay, ON"
+      attribution: "&copy; OpenStreetMap contributors &copy; CARTO | Thunder Bay, ON"
+    });
+
+    var esriFallbackTiles = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 18,
+      attribution: "Tiles &copy; Esri | Thunder Bay, ON"
+    });
+
+    streetTiles.addTo(map);
+    L.control.layers({
+      "Clean Street Map (CARTO)": streetTiles,
+      "Esri World Street Map": esriFallbackTiles
     }).addTo(map);
 
     var routePolyline = L.polyline([], { color: "#0284c7", weight: 5, dashArray: "8, 8" }).addTo(map);
@@ -627,6 +660,7 @@
         }
       }
       renderAll();
+      syncToBackend();
     }
 
     function resetSimulation() {
@@ -638,16 +672,24 @@
         else { routeStops[i].status = "upcoming"; routeStops[i].etaMins = 32 + (i - 3) * 14; routeStops[i].smsSent = false; }
       }
       renderAll();
+      syncToBackend();
     }
 
-    // Geocode any real Thunder Bay address using OpenStreetMap Nominatim
+    function resetToDefaultAddresses() {
+      routeStops = JSON.parse(JSON.stringify(defaultTestStops));
+      renderAll();
+      syncToBackend();
+      showToast("System", "Thunder Bay", "RESET", "Restored the 5 default test stops.");
+    }
+
     function geocodeThunderBayAddress(address, callback) {
       var query = address.toLowerCase().indexOf("thunder bay") === -1 ? address + ", Thunder Bay, ON" : address;
-      fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(query))
+      fetch("https://photon.komoot.io/api/?limit=1&lat=48.415&lon=-89.247&q=" + encodeURIComponent(query))
         .then(function(res) { return res.json(); })
         .then(function(data) {
-          if (data && data.length > 0) {
-            callback(parseFloat(data[0].lat), parseFloat(data[0].lon));
+          if (data && data.features && data.features.length > 0) {
+            var coords = data.features[0].geometry.coordinates;
+            callback(coords[1], coords[0]);
           } else {
             callback(48.4150 + (Math.random() - 0.5) * 0.03, -89.2477 + (Math.random() - 0.5) * 0.03);
           }
@@ -682,7 +724,7 @@
         routeStops.push(newStop);
         renderAll();
         syncToBackend();
-        showToast(name, addr, phone, "Added " + phone + " (" + addr + ") to Thunder Bay route & SMS server.");
+        showToast(name, addr, phone, "Saved " + phone + " (" + addr + ") to Thunder Bay route.");
       });
 
       e.target.reset();
@@ -790,6 +832,7 @@
       showToast(s.customer, s.address, s.phone);
       triggerBackendSms(s);
       renderAll();
+      syncToBackend();
     }
 
     function sendBlast() {
@@ -828,7 +871,6 @@
       e.target.reset();
     }
 
-    // Real Phone GPS Broadcaster -> Sends coordinates to Backend Server every few seconds
     function toggleRealGps() {
       var btn = document.getElementById("btn-start-gps");
       var statusEl = document.getElementById("gps-status-msg");
@@ -866,7 +908,33 @@
       }, { enableHighAccuracy: true, maximumAge: 5000 });
     }
 
+    function loadFromBackend() {
+      var serverUrl = document.getElementById("backend-url").value.trim();
+      var hasLocalEdits = localStorage.getItem(STORAGE_KEY) !== null;
+
+      fetch(serverUrl + "/api/route")
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (hasLocalEdits && routeStops.length > 0) {
+            // Push your saved local edits up to the server so a freshly woken Render server doesn't overwrite them
+            syncToBackend();
+          } else if (data && Array.isArray(data.stops) && data.stops.length > 0) {
+            routeStops = data.stops;
+            saveLocalStops();
+          }
+          if (data && data.plow && typeof data.plow.lat === "number") {
+            plowPos = { lat: data.plow.lat, lng: data.plow.lng };
+          }
+          document.getElementById("sync-status-label").textContent = "Connected to live server (" + routeStops.length + " saved stops).";
+          renderAll();
+        })
+        .catch(function() {
+          document.getElementById("sync-status-label").textContent = "Saved locally in browser (" + routeStops.length + " stops).";
+        });
+    }
+
     function syncToBackend() {
+      saveLocalStops();
       var serverUrl = document.getElementById("backend-url").value.trim();
       fetch(serverUrl + "/api/route", {
         method: "POST",
@@ -885,12 +953,14 @@
     }
 
     function renderAll() {
+      saveLocalStops();
       renderCustomerList();
       renderManagerTable();
       renderMapMarkers();
     }
 
     renderAll();
+    loadFromBackend();
   </script>
 </body>
 </html>

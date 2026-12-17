@@ -26,11 +26,11 @@ const DATA_FILE = path.join(__dirname, 'route-data.json');
 const DEFAULT_DATA = {
   plow: { lat: 48.4315, lng: -89.2280, updatedAt: new Date().toISOString() },
   stops: [
-    { id: 1, address: '100 Red River Rd, Thunder Bay', customer: 'Marcus Vance', phone: '+18075550142', notes: 'Cleared at 11:45 AM', status: 'completed', etaMins: 0, smsSent: true, lat: 48.4352, lng: -89.2225 },
-    { id: 2, address: '285 Algoma St S, Thunder Bay', customer: 'Elena Rostova', phone: '+18075550188', notes: '2 SUVs in driveway', status: 'alerted', etaMins: 12, smsSent: true, lat: 48.4278, lng: -89.2338 },
-    { id: 3, address: '900 Memorial Ave, Thunder Bay', customer: 'David Miller', phone: '+18075550199', notes: 'Commercial front lot', status: 'alerted', etaMins: 20, smsSent: true, lat: 48.4135, lng: -89.2412 },
-    { id: 4, address: '420 Arthur St W, Thunder Bay', customer: 'Claire Beaumont', phone: '+18075550123', notes: 'Sidewalk + double driveway', status: 'upcoming', etaMins: 32, smsSent: false, lat: 48.3822, lng: -89.2685 },
-    { id: 5, address: '1200 Oliver Rd, Thunder Bay', customer: 'Nadia Okafor', phone: '+18075550177', notes: 'Salt apron after clearing', status: 'upcoming', etaMins: 46, smsSent: false, lat: 48.4195, lng: -89.2760 }
+    { id: 1, address: '140 Greenpark Cres, Thunder Bay', customer: 'Mark Kasper', phone: '+18076215163', notes: 'Cleared at 11:45 AM', status: 'completed', etaMins: 0, smsSent: true, lat: 48.4352, lng: -89.2225 },
+    { id: 2, address: '603 SOuth Vickers St, Thunder Bay', customer: 'Mark Kasper', phone: '+18076215163', notes: '2 SUVs in driveway', status: 'alerted', etaMins: 12, smsSent: true, lat: 48.4278, lng: -89.2338 },
+    { id: 3, address: '510 Edward St, Thunder Bay', customer: 'Mark Kasper', phone: '+18076215163', notes: 'Commercial front lot', status: 'alerted', etaMins: 20, smsSent: true, lat: 48.4135, lng: -89.2412 },
+    { id: 4, address: '420 Arthur St W, Thunder Bay', customer: 'Claire Beaumont', phone: '+', notes: 'Sidewalk + double driveway', status: 'upcoming', etaMins: 32, smsSent: false, lat: 48.3822, lng: -89.2685 },
+    { id: 5, address: '1200 Oliver Rd, Thunder Bay', customer: 'Nadia Okafor', phone: '+180755', notes: 'Salt apron after clearing', status: 'upcoming', etaMins: 46, smsSent: false, lat: 48.4195, lng: -89.2760 }
   ]
 };
 
