@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snow Problem — Thunder Bay | Snow problem? Not anymore.</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      line-height: 1.5;
+    }
+    a { text-decoration: none; color: inherit; }
+    button, input, select { font-family: inherit; }
+    .hidden { display: none !important; }
+
+    /* Navigation */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #0284c7;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+    }
+    .brand-title { font-weight: 800; font-size: 20px; color: #0f172a; }
+    .badge-live {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-left: 6px;
+    }
+    .tab-group {
+      display: flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+    .tab-btn {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: #475569;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0284c7 100%);
+      color: #ffffff;
+      padding: 56px 20px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+    }
+    @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #bae6fd;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .dot-green { width: 8px; height: 8px; border-radius: 50%; background: #34d399; display: inline-block; }
+    .hero h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 900; line-height: 1.12; margin-bottom: 10px; }
+    .hero h1 span { color: #7dd3fc; }
+    .hero-slogan-sub { font-size: 22px; font-weight: 700; color: #e0f2fe; margin-bottom: 16px; }
+    .hero-desc { font-size: 16px; color: #cbd5e1; max-width: 560px; margin-bottom: 24px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn-primary {
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* Status Card */
+    .status-card {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .status-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .badge-sched {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat-box { background: rgba(15, 23, 42, 0.55); border-radius: 14px; padding: 12px 8px; text-align: center; }
+    .stat-box small { color: #cbd5e1; font-size: 12px; display: block; }
+    .stat-box strong { font-size: 22px; font-weight: 800; display: block; margin-top: 4px; }
+    .sms-callout {
+      background: rgba(12, 74, 110, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    /* Sections & Map */
+    .section { padding: 48px 20px; }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .section-header h2 { font-size: 26px; font-weight: 800; color: #0f172a; }
+    .btn-dark { background: #0f172a; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-gray { background: #e2e8f0; color: #334155; border: none; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+    .tracker-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 22px; }
+    @media (max-width: 900px) { .tracker-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+    .map-bar {
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    #thunderBayMap { height: 440px; width: 100%; z-index: 1; background: #e2e8f0; }
+
+    .queue-card { padding: 18px; }
+    .queue-list { display: flex; flex-direction: column; gap: 10px; max-height: 410px; overflow-y: auto; margin-top: 12px; }
+    .stop-item { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #fff; }
+    .stop-item.done { background: #f8fafc; opacity: 0.72; }
+    .stop-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .badge-done { background: #dcfce7; color: #15803d; }
+    .badge-alert { background: #fef3c7; color: #b45309; }
+    .badge-wait { background: #f1f5f9; color: #475569; }
+
+    /* Driver GPS Transmitter Bar */
+    .driver-box {
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Manager Grid & Forms */
+    .mgr-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    @media (max-width: 900px) { .mgr-grid { grid-template-columns: repeat(2, 1fr); } }
+    .mgr-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; }
+    .mgr-card label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 6px; }
+    .form-input { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; }
+    .add-form {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1.2fr auto;
+      gap: 12px;
+      align-items: end;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 900px) { .add-form { grid-template-columns: 1fr; } }
+    .field-label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+    th { background: #f8fafc; padding: 12px 16px; font-size: 12px; text-transform: uppercase; color: #64748b; border-bottom: 1px solid #e2e8f0; }
+    td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .act-btn { border: 1px solid #cbd5e1; background: #fff; padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; margin-right: 4px; }
+    .act-del { color: #dc2626; border-color: #fecaca; }
+    .act-sms { color: #0284c7; border-color: #bae6fd; }
+
+    #toast-box { position: fixed; bottom: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; max-width: 360px; width: calc(100% - 40px); }
+    .toast { background: #0f172a; color: #fff; border: 1px solid #38bdf8; border-radius: 14px; padding: 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.25); font-size: 13px; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 1500; }
+    .modal-card { background: #fff; border-radius: 18px; max-width: 440px; width: 100%; padding: 24px; }
+
+    footer { background: #0f172a; color: #94a3b8; padding: 28px 20px; font-size: 14px; margin-top: 40px; }
+    .footer-inner { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  </style>
+</head>
+<body>
+
+  <div id="toast-box"></div>
+
+  <nav>
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-icon">SP</div>
+        <div>
+          <span class="brand-title">Snow Problem</span>
+          <span class="badge-live">THUNDER BAY, ON</span>
+        </div>
+      </div>
+      <div class="tab-group">
+        <button id="tab-customer" class="tab-btn active" onclick="switchTab('customer')">Live Thunder Bay Map</button>
+        <button id="tab-manager" class="tab-btn" onclick="switchTab('manager')">Manager &amp; Driver Portal</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- CUSTOMER VIEW -->
+  <main id="view-customer">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill-status">
+            <span class="dot-green"></span> Thunder Bay Dispatch &bull; Automated 20-Min SMS Alerts
+          </div>
+          <h1>Snow problem? <span>Not anymore.</span></h1>
+          <div class="hero-slogan-sub">Snow flurries? No worries!</div>
+          <p class="hero-desc">
+            Serving Thunder Bay from Port Arthur to Fort William. Track our plow live on the street map and get an automatic SMS text <strong>20 minutes before arrival</strong> to move your vehicles.
+          </p>
+          <div class="hero-actions">
+            <a href="#live-tracker" class="btn-primary">View Live Thunder Bay Route</a>
+            <button class="btn-outline" onclick="openModal()">Add My Driveway &amp; Phone</button>
+          </div>
+        </div>
+
+        <div class="status-card">
+          <div class="status-header">
+            <div>
+              <div style="font-size:11px; text-transform:uppercase; color:#7dd3fc; font-weight:700;">Current Storm Status</div>
+              <h2 id="hero-status-text" style="font-size: 19px; font-weight: 800; margin-top: 2px;">Active Route — Thunder Bay</h2>
+            </div>
+            <span class="badge-sched">ON SCHEDULE</span>
+          </div>
+          <div class="stats-row">
+            <div class="stat-box">
+              <small>Stops Left</small>
+              <strong id="stat-stops-left">4</strong>
+            </div>
+            <div class="stat-box">
+              <small>SMS Alert Lead</small>
+              <strong style="color: #7dd3fc;">20m</strong>
+            </div>
+            <div class="stat-box">
+              <small>Next Stop ETA</small>
+              <strong id="stat-next-eta" style="color: #6ee7b7;">12m</strong>
+            </div>
+          </div>
+          <div class="sms-callout">
+            <strong>20-Minute SMS Warning:</strong> Connected to live GPS. When our truck is within 20 minutes driving time of your address, our server texts your cell automatically.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="live-tracker" class="section container">
+      <div class="section-header">
+        <div>
+          <h2>Live Thunder Bay Plow Tracker</h2>
+          <p>Real street map of Thunder Bay showing live truck GPS, completed driveways, and upcoming stops.</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-dark" onclick="advanceSimulation()">Simulate Plow Movement (+5 mins)</button>
+          <button class="btn-gray" onclick="resetSimulation()">Reset Demo</button>
+        </div>
+      </div>
+
+      <div class="tracker-grid">
+        <div class="card">
+          <div class="map-bar">
+            <div class="legend">
+              <span><i class="dot" style="background: #0284c7;"></i> Plow Truck</span>
+              <span><i class="dot" style="background: #10b981;"></i> Cleared</span>
+              <span><i class="dot" style="background: #f59e0b;"></i> 20-Min SMS Sent</span>
+              <span><i class="dot" style="background: #64748b;"></i> Upcoming</span>
+            </div>
+            <span id="live-coords-label" style="font-family: monospace; color: #475569;">48.4315&deg; N, 89.2280&deg; W</span>
+          </div>
+          <div id="thunderBayMap"></div>
+        </div>
+
+        <div class="card queue-card">
+          <h3 style="font-size: 18px; font-weight: 800; color: #0f172a;">Thunder Bay Route Order</h3>
+          <p id="sync-status-label" style="font-size: 12px; color: #64748b;">Synced with Backend SMS Server.</p>
+          <div id="customer-route-list" class="queue-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MANAGER & DRIVER PORTAL -->
+  <main id="view-manager" class="section container hidden">
+    <div class="section-header">
+      <div>
+        <div style="font-size: 12px; font-weight: 800; color: #0284c7; text-transform: uppercase;">Operations &amp; GPS Control</div>
+        <h2>Snow Problem — Manager &amp; Driver Portal</h2>
+      </div>
+      <button class="btn-primary" onclick="sendBlast()">Send Storm Delay SMS Blast</button>
+    </div>
+
+    <div class="driver-box">
+      <div>
+        <div style="font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase;">Driver Cab GPS Broadcaster</div>
+        <h3 style="font-size: 18px; font-weight: 800; margin: 2px 0;">Broadcast This Phone's Live Location to Backend Server</h3>
+        <p id="gps-status-msg" style="font-size: 13px; color: #cbd5e1;">Status: Waiting to start live GPS tracking from your device.</p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button id="btn-start-gps" class="btn-primary" onclick="toggleRealGps()">Start Live Phone GPS</button>
+      </div>
+    </div>
+
+    <div class="mgr-grid">
+      <div class="mgr-card">
+        <label>Backend SMS Server URL</label>
+        <input id="backend-url" class="form-input" type="text" value="" onchange="loadFromBackend()" />
+      </div>
+      <div class="mgr-card">
+        <label>Active Route Status</label>
+        <select class="form-input" onchange="updateStatusText(this.value)">
+          <option value="Active Route — Thunder Bay">Active Route — Thunder Bay</option>
+          <option value="Port Arthur Priority Pass">Port Arthur Priority Pass</option>
+          <option value="Fort William Priority Pass">Fort William Priority Pass</option>
+          <option value="Standby — Monitoring Radar">Standby — Monitoring Radar</option>
+        </select>
+      </div>
+      <div class="mgr-card">
+        <label>Auto 20-Min SMS Trigger</label>
+        <div style="font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">20 Mins Prior</div>
+        <label style="text-transform: none; font-size: 13px; color: #334155; display: flex; align-items: center; gap: 6px; margin: 0;">
+          <input type="checkbox" id="sms-auto-toggle" checked /> Twilio Webhook Enabled
+        </label>
+      </div>
+      <div class="mgr-card">
+        <label>Total Tracked Phones</label>
+        <div id="mgr-total-stops" style="font-size: 22px; font-weight: 800; color: #0f172a;">5 Phones</div>
+        <div style="font-size: 12px; color: #64748b;">Auto-saved to server storage</div>
+      </div>
+    </div>
+
+    <form class="add-form" onsubmit="addStop(event)">
+      <div>
+        <span class="field-label">Thunder Bay Street Address</span>
+        <input id="new-address" class="form-input" type="text" placeholder="e.g. 500 Donald St E, Thunder Bay" required />
+      </div>
+      <div>
+        <span class="field-label">Customer / Contact Name</span>
+        <input id="new-name" class="form-input" type="text" placeholder="e.g. Mark Kasper" required />
+      </div>
+      <div>
+        <span class="field-label">Phone Number to Track &amp; Text</span>
+        <input id="new-phone" class="form-input" type="tel" placeholder="+18075550199" required />
+      </div>
+      <div>
+        <span class="field-label">Driver Notes</span>
+        <input id="new-notes" class="form-input" type="text" placeholder="e.g. Text 20m out to move truck" />
+      </div>
+      <button type="submit" class="btn-primary">Add Address &amp; Phone</button>
+    </form>
+
+    <div class="card">
+      <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 style="font-size: 17px; font-weight: 800; color: #0f172a;">Thunder Bay Route Addresses &amp; Tracked Phone Numbers</h3>
+          <p style="font-size: 13px; color: #64748b;">Automatically saved on the server whenever you add, edit, or reorder addresses.</p>
+        </div>
+        <button class="btn-gray" onclick="loadFromBackend()">Refresh From Server</button>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Thunder Bay Address &amp; Notes</th>
+              <th>Name &amp; Tracked Phone</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="manager-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- CUSTOMER SIGNUP MODAL -->
+  <div id="signup-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="font-size: 20px; font-weight: 800; color: #0f172a;">Join Thunder Bay Route</h3>
+        <button onclick="closeModal()" style="border: none; background: none; font-size: 22px; cursor: pointer; color: #64748b;">&times;</button>
+      </div>
+      <p style="font-size: 14px; color: #475569; margin-bottom: 14px;">Enter your Thunder Bay address and cell number to get automatic 20-minute text alerts.</p>
+      <form onsubmit="handleSignup(event)" style="display: flex; flex-direction: column; gap: 12px;">
+        <input id="cust-name" class="form-input" type="text" placeholder="Full Name" required />
+        <input id="cust-addr" class="form-input" type="text" placeholder="Street Address in Thunder Bay" required />
+        <input id="cust-phone" class="form-input" type="tel" placeholder="Mobile Phone (+1 807...)" required />
+        <button type="submit" class="btn-primary" style="justify-content: center;">Enable 20-Min SMS Alerts</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-inner">
+      <strong style="color: #ffffff;">Snow Problem — Thunder Bay, Ontario</strong>
+      <span>"Snow problem? Not anymore." &bull; "Snow flurries? No worries!"</span>
+      <span>&copy; 2026 Snow Problem Removal Services</span>
+    </div>
+  </footer>
+
+  <script>
+    // Automatically point to the live domain when hosted, or localhost when opened locally
+    var defaultServer = (window.location.protocol === "http:" || window.location.protocol === "https:")
+      ? window.location.origin
+      : "http://localhost:3000";
+    document.getElementById("backend-url").value = defaultServer;
+
+    var routeStops = [
+      { id: 1, address: "100 Red River Rd, Thunder Bay", customer: "Marcus Vance", phone: "+18075550142", notes: "Cleared at 11:45 AM", status: "completed", etaMins: 0, smsSent: true, lat: 48.4352, lng: -89.2225 },
+      { id: 2, address: "285 Algoma St S, Thunder Bay", customer: "Elena Rostova", phone: "+18075550188", notes: "2 SUVs in driveway", status: "alerted", etaMins: 12, smsSent: true, lat: 48.4278, lng: -89.2338 },
+      { id: 3, address: "900 Memorial Ave, Thunder Bay", customer: "David Miller", phone: "+18075550199", notes: "Commercial front lot", status: "alerted", etaMins: 20, smsSent: true, lat: 48.4135, lng: -89.2412 },
+      { id: 4, address: "420 Arthur St W, Thunder Bay", customer: "Claire Beaumont", phone: "+18075550123", notes: "Sidewalk + double driveway", status: "upcoming", etaMins: 32, smsSent: false, lat: 48.3822, lng: -89.2685 },
+      { id: 5, address: "1200 Oliver Rd, Thunder Bay", customer: "Nadia Okafor", phone: "+18075550177", notes: "Salt apron after clearing", status: "upcoming", etaMins: 46, smsSent: false, lat: 48.4195, lng: -89.2760 }
+    ];
+
+    var plowPos = { lat: 48.4315, lng: -89.2280 };
+    var gpsWatchId = null;
+
+    var map = L.map("thunderBayMap").setView([48.4150, -89.2477], 12);
+
+    var streetTiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      subdomains: "abcd",
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors &copy; CARTO | Thunder Bay, ON"
+    });
+
+    var esriFallbackTiles = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 18,
+      attribution: "Tiles &copy; Esri | Thunder Bay, ON"
+    });
+
+    streetTiles.addTo(map);
+    L.control.layers({
+      "Clean Street Map (CARTO)": streetTiles,
+      "Esri World Street Map": esriFallbackTiles
+    }).addTo(map);
+
+    var routePolyline = L.polyline([], { color: "#0284c7", weight: 5, dashArray: "8, 8" }).addTo(map);
+    var stopMarkersLayer = L.layerGroup().addTo(map);
+
+    var plowIcon = L.divIcon({
+      className: "custom-plow-icon",
+      html: '<div style="background:#0284c7; color:#fff; font-weight:800; font-size:11px; padding:6px 10px; border-radius:999px; border:3px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,0.4); white-space:nowrap;">PLOW LIVE</div>',
+      iconSize: [78, 30],
+      iconAnchor: [39, 15]
+    });
+    var plowMarker = L.marker([plowPos.lat, plowPos.lng], { icon: plowIcon, zIndexOffset: 1000 }).addTo(map);
+
+    function switchTab(tab) {
+      var custView = document.getElementById("view-customer");
+      var mgrView = document.getElementById("view-manager");
+      var tabCust = document.getElementById("tab-customer");
+      var tabMgr = document.getElementById("tab-manager");
+
+      if (tab === "customer") {
+        custView.classList.remove("hidden");
+        mgrView.classList.add("hidden");
+        tabCust.classList.add("active");
+        tabMgr.classList.remove("active");
+        setTimeout(function() { map.invalidateSize(); }, 100);
+      } else {
+        custView.classList.add("hidden");
+        mgrView.classList.remove("hidden");
+        tabCust.classList.remove("active");
+        tabMgr.classList.add("active");
+      }
+    }
+
+    function showToast(customer, address, phone, customText) {
+      var box = document.getElementById("toast-box");
+      var el = document.createElement("div");
+      el.className = "toast";
+      var msg = customText || ("Hi " + customer + "! Snow Problem is ~20 mins from " + address + ". Please move vehicles from your driveway. Snow flurries? No worries!");
+      el.innerHTML = '<div style="display:flex;justify-content:space-between;font-weight:700;color:#7dd3fc;margin-bottom:4px;font-size:12px;"><span>SMS ALERT &rarr; ' + phone + '</span><span>20-MIN RULE</span></div><div>' + msg + '</div>';
+      box.appendChild(el);
+      setTimeout(function() { el.remove(); }, 6500);
+    }
+
+    function renderMapMarkers() {
+      stopMarkersLayer.clearLayers();
+      var latLngs = [[plowPos.lat, plowPos.lng]];
+
+      for (var i = 0; i < routeStops.length; i++) {
+        var s = routeStops[i];
+        if (s.status !== "completed") {
+          latLngs.push([s.lat, s.lng]);
+        }
+        var color = "#64748b";
+        if (s.status === "completed") color = "#10b981";
+        else if (s.status === "alerted") color = "#f59e0b";
+
+        var markerHtml = '<div style="background:' + color + '; color:#fff; font-weight:800; font-size:12px; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.35);">' + (i + 1) + '</div>';
+        var icon = L.divIcon({ className: "stop-pin", html: markerHtml, iconSize: [26, 26], iconAnchor: [13, 13] });
+
+        L.marker([s.lat, s.lng], { icon: icon })
+          .bindPopup("<strong>Stop #" + (i + 1) + ": " + s.address + "</strong><br>Customer: " + s.customer + "<br>Phone: " + s.phone + "<br>ETA: " + (s.status === "completed" ? "Cleared" : s.etaMins + " mins"))
+          .addTo(stopMarkersLayer);
+      }
+
+      routePolyline.setLatLngs(latLngs);
+      plowMarker.setLatLng([plowPos.lat, plowPos.lng]);
+      document.getElementById("live-coords-label").textContent = plowPos.lat.toFixed(4) + "° N, " + Math.abs(plowPos.lng).toFixed(4) + "° W";
+    }
+
+    function advanceSimulation() {
+      var activeIdx = -1;
+      for (var i = 0; i < routeStops.length; i++) {
+        if (routeStops[i].status !== "completed") { activeIdx = i; break; }
+      }
+      if (activeIdx === -1) {
+        showToast("Dispatch", "Thunder Bay", "SYSTEM", "All Thunder Bay driveways on this route have been cleared!");
+        return;
+      }
+
+      var target = routeStops[activeIdx];
+      plowPos.lat = plowPos.lat + (target.lat - plowPos.lat) * 0.45;
+      plowPos.lng = plowPos.lng + (target.lng - plowPos.lng) * 0.45;
+
+      var autoSms = document.getElementById("sms-auto-toggle").checked;
+      for (var j = 0; j < routeStops.length; j++) {
+        var stop = routeStops[j];
+        if (stop.status !== "completed") {
+          stop.etaMins = Math.max(0, stop.etaMins - 5);
+          if (stop.etaMins === 0 && j === activeIdx) {
+            stop.status = "completed";
+            plowPos.lat = stop.lat;
+            plowPos.lng = stop.lng;
+          } else if (stop.etaMins <= 20 && !stop.smsSent) {
+            stop.status = "alerted";
+            stop.smsSent = true;
+            if (autoSms) {
+              showToast(stop.customer, stop.address, stop.phone);
+              triggerBackendSms(stop);
+            }
+          }
+        }
+      }
+      renderAll();
+      syncToBackend();
+    }
+
+    function resetSimulation() {
+      plowPos = { lat: 48.4315, lng: -89.2280 };
+      for (var i = 0; i < routeStops.length; i++) {
+        if (i === 0) { routeStops[i].status = "completed"; routeStops[i].etaMins = 0; routeStops[i].smsSent = true; }
+        else if (i === 1) { routeStops[i].status = "alerted"; routeStops[i].etaMins = 12; routeStops[i].smsSent = true; }
+        else if (i === 2) { routeStops[i].status = "alerted"; routeStops[i].etaMins = 20; routeStops[i].smsSent = true; }
+        else { routeStops[i].status = "upcoming"; routeStops[i].etaMins = 32 + (i - 3) * 14; routeStops[i].smsSent = false; }
+      }
+      renderAll();
+      syncToBackend();
+    }
+
+    function geocodeThunderBayAddress(address, callback) {
+      var query = address.toLowerCase().indexOf("thunder bay") === -1 ? address + ", Thunder Bay, ON" : address;
+      fetch("https://photon.komoot.io/api/?limit=1&lat=48.415&lon=-89.247&q=" + encodeURIComponent(query))
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data && data.features && data.features.length > 0) {
+            var coords = data.features[0].geometry.coordinates;
+            callback(coords[1], coords[0]);
+          } else {
+            callback(48.4150 + (Math.random() - 0.5) * 0.03, -89.2477 + (Math.random() - 0.5) * 0.03);
+          }
+        })
+        .catch(function() {
+          callback(48.4150 + (Math.random() - 0.5) * 0.03, -89.2477 + (Math.random() - 0.5) * 0.03);
+        });
+    }
+
+    function addStop(e) {
+      e.preventDefault();
+      var addr = document.getElementById("new-address").value.trim();
+      var name = document.getElementById("new-name").value.trim();
+      var phone = document.getElementById("new-phone").value.trim();
+      var notes = document.getElementById("new-notes").value.trim();
+
+      geocodeThunderBayAddress(addr, function(lat, lng) {
+        var last = routeStops[routeStops.length - 1];
+        var eta = last ? last.etaMins + 12 : 15;
+        var newStop = {
+          id: Date.now(),
+          address: addr,
+          customer: name,
+          phone: phone,
+          notes: notes || "Added via Manager Portal",
+          status: eta <= 20 ? "alerted" : "upcoming",
+          etaMins: eta,
+          smsSent: eta <= 20,
+          lat: lat,
+          lng: lng
+        };
+        routeStops.push(newStop);
+        renderAll();
+        syncToBackend();
+        showToast(name, addr, phone, "Saved " + phone + " (" + addr + ") to Thunder Bay route.");
+      });
+
+      e.target.reset();
+    }
+
+    function renderCustomerList() {
+      var list = document.getElementById("customer-route-list");
+      list.innerHTML = "";
+      var stopsLeft = 0;
+      var nextEta = "--";
+
+      for (var i = 0; i < routeStops.length; i++) {
+        var s = routeStops[i];
+        if (s.status !== "completed") {
+          stopsLeft++;
+          if (nextEta === "--") nextEta = s.etaMins + "m";
+        }
+        var badgeHtml = s.status === "completed"
+          ? '<span class="badge badge-done">Cleared</span>'
+          : (s.status === "alerted"
+            ? '<span class="badge badge-alert">20m SMS Sent (' + s.etaMins + 'm)</span>'
+            : '<span class="badge badge-wait">ETA ~' + s.etaMins + ' mins</span>');
+
+        var div = document.createElement("div");
+        div.className = "stop-item" + (s.status === "completed" ? " done" : "");
+        div.innerHTML =
+          '<div class="stop-top"><span style="font-size:11px;font-weight:800;color:#64748b;">STOP #' + (i + 1) + '</span>' + badgeHtml + '</div>' +
+          '<div style="font-weight:700;font-size:14px;color:#0f172a;">' + s.address + '</div>' +
+          '<div style="font-size:12px;color:#64748b;margin-top:2px;">' + (s.notes || "Standard clearing") + '</div>';
+        list.appendChild(div);
+      }
+
+      document.getElementById("stat-stops-left").textContent = stopsLeft;
+      document.getElementById("stat-next-eta").textContent = nextEta;
+    }
+
+    function renderManagerTable() {
+      var tbody = document.getElementById("manager-table-body");
+      tbody.innerHTML = "";
+      document.getElementById("mgr-total-stops").textContent = routeStops.length + " Phones";
+
+      for (var i = 0; i < routeStops.length; i++) {
+        var s = routeStops[i];
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td><strong>#' + (i + 1) + '</strong><br>' +
+            '<button class="act-btn" onclick="moveStop(' + i + ', -1)">Up</button>' +
+            '<button class="act-btn" onclick="moveStop(' + i + ', 1)">Down</button>' +
+          '</td>' +
+          '<td><strong>' + s.address + '</strong><br>' +
+            '<input class="form-input" style="margin-top:4px;padding:5px 8px;font-size:12px;" value="' + s.notes.replace(/"/g, "&quot;") + '" onchange="updateNote(' + i + ', this.value)" />' +
+          '</td>' +
+          '<td><strong>' + s.customer + '</strong><br>' +
+            '<input class="form-input" style="margin-top:4px;padding:5px 8px;font-size:12px;font-family:monospace;" value="' + s.phone + '" onchange="updatePhone(' + i + ', this.value)" />' +
+          '</td>' +
+          '<td>' +
+            '<select class="form-input" style="padding:6px 8px;font-size:12px;" onchange="changeStopStatus(' + i + ', this.value)">' +
+              '<option value="completed"' + (s.status === "completed" ? " selected" : "") + '>Completed</option>' +
+              '<option value="alerted"' + (s.status === "alerted" ? " selected" : "") + '>20m SMS Sent</option>' +
+              '<option value="upcoming"' + (s.status === "upcoming" ? " selected" : "") + '>Upcoming (' + s.etaMins + 'm)</option>' +
+            '</select>' +
+          '</td>' +
+          '<td>' +
+            '<button class="act-btn act-sms" onclick="sendSingleSms(' + i + ')">Text Now</button>' +
+            '<button class="act-btn act-del" onclick="deleteStop(' + i + ')">Remove</button>' +
+          '</td>';
+        tbody.appendChild(tr);
+      }
+    }
+
+    function moveStop(idx, dir) {
+      var target = idx + dir;
+      if (target < 0 || target >= routeStops.length) return;
+      var tmp = routeStops[idx];
+      routeStops[idx] = routeStops[target];
+      routeStops[target] = tmp;
+      renderAll();
+      syncToBackend();
+    }
+
+    function deleteStop(idx) {
+      routeStops.splice(idx, 1);
+      renderAll();
+      syncToBackend();
+    }
+
+    function updateNote(idx, val) { routeStops[idx].notes = val; renderCustomerList(); syncToBackend(); }
+    function updatePhone(idx, val) { routeStops[idx].phone = val; syncToBackend(); }
+
+    function changeStopStatus(idx, val) {
+      routeStops[idx].status = val;
+      if (val === "alerted" && !routeStops[idx].smsSent) {
+        routeStops[idx].smsSent = true;
+        showToast(routeStops[idx].customer, routeStops[idx].address, routeStops[idx].phone);
+        triggerBackendSms(routeStops[idx]);
+      }
+      renderAll();
+      syncToBackend();
+    }
+
+    function sendSingleSms(idx) {
+      var s = routeStops[idx];
+      s.smsSent = true;
+      if (s.status === "upcoming") s.status = "alerted";
+      showToast(s.customer, s.address, s.phone);
+      triggerBackendSms(s);
+      renderAll();
+      syncToBackend();
+    }
+
+    function sendBlast() {
+      showToast("All Tracked Phones", "Thunder Bay", "BROADCAST", "Snow Problem Thunder Bay: Active snow clearing underway. Watch your phone for your 20-minute vehicle move text!");
+    }
+
+    function updateStatusText(val) { document.getElementById("hero-status-text").textContent = val; }
+    function openModal() { document.getElementById("signup-modal").classList.remove("hidden"); }
+    function closeModal() { document.getElementById("signup-modal").classList.add("hidden"); }
+
+    function handleSignup(e) {
+      e.preventDefault();
+      var name = document.getElementById("cust-name").value.trim();
+      var addr = document.getElementById("cust-addr").value.trim();
+      var phone = document.getElementById("cust-phone").value.trim();
+
+      geocodeThunderBayAddress(addr, function(lat, lng) {
+        var last = routeStops[routeStops.length - 1];
+        routeStops.push({
+          id: Date.now(),
+          address: addr,
+          customer: name,
+          phone: phone,
+          notes: "Customer Web Opt-In",
+          status: "upcoming",
+          etaMins: (last ? last.etaMins : 20) + 12,
+          smsSent: false,
+          lat: lat,
+          lng: lng
+        });
+        renderAll();
+        syncToBackend();
+        showToast(name, addr, phone, "Welcome to Snow Problem! " + phone + " is now tracked for 20-minute arrival texts.");
+      });
+      closeModal();
+      e.target.reset();
+    }
+
+    function toggleRealGps() {
+      var btn = document.getElementById("btn-start-gps");
+      var statusEl = document.getElementById("gps-status-msg");
+
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        btn.textContent = "Start Live Phone GPS";
+        statusEl.textContent = "Status: GPS broadcast paused.";
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Error: Geolocation not supported on this browser.";
+        return;
+      }
+
+      btn.textContent = "Stop Live GPS";
+      statusEl.textContent = "Status: Broadcasting live GPS to SMS server...";
+
+      gpsWatchId = navigator.geolocation.watchPosition(function(pos) {
+        plowPos.lat = pos.coords.latitude;
+        plowPos.lng = pos.coords.longitude;
+        statusEl.textContent = "Live GPS Active: " + plowPos.lat.toFixed(5) + ", " + plowPos.lng.toFixed(5);
+        renderMapMarkers();
+
+        var serverUrl = document.getElementById("backend-url").value.trim();
+        fetch(serverUrl + "/api/gps", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lat: plowPos.lat, lng: plowPos.lng })
+        }).catch(function() {});
+      }, function(err) {
+        statusEl.textContent = "GPS Error: " + err.message;
+      }, { enableHighAccuracy: true, maximumAge: 5000 });
+    }
+
+    function loadFromBackend() {
+      var serverUrl = document.getElementById("backend-url").value.trim();
+      fetch(serverUrl + "/api/route")
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data && Array.isArray(data.stops) && data.stops.length > 0) {
+            routeStops = data.stops;
+          }
+          if (data && data.plow && typeof data.plow.lat === "number") {
+            plowPos = { lat: data.plow.lat, lng: data.plow.lng };
+          }
+          document.getElementById("sync-status-label").textContent = "Connected to live server (" + routeStops.length + " saved stops).";
+          renderAll();
+        })
+        .catch(function() {
+          document.getElementById("sync-status-label").textContent = "Offline demo mode (start server.js to save changes).";
+        });
+    }
+
+    function syncToBackend() {
+      var serverUrl = document.getElementById("backend-url").value.trim();
+      fetch(serverUrl + "/api/route", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stops: routeStops })
+      }).catch(function() {});
+    }
+
+    function triggerBackendSms(stop) {
+      var serverUrl = document.getElementById("backend-url").value.trim();
+      fetch(serverUrl + "/api/sms/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stop: stop })
+      }).catch(function() {});
+    }
+
+    function renderAll() {
+      renderCustomerList();
+      renderManagerTable();
+      renderMapMarkers();
+    }
+
+    renderAll();
+    loadFromBackend();
+  </script>
+</body>
+</html>

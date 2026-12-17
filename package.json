@@ -1,0 +1,14 @@
+{
+  "name": "snow-problem-thunder-bay-sms-server",
+  "version": "1.0.0",
+  "description": "Live GPS tracking and automated 20-minute Twilio SMS alert server for Snow Problem in Thunder Bay, ON",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "twilio": "^5.3.0"
+  }
+}
